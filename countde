@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Műszak Tracker | Red-to-Green</title>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <style>
+        :root { --bg: #ffffff; --red: #ff4444; --yellow: #ffcc00; --green: #a4ce3a; }
+        body { 
+            background-color: var(--bg); color: #1a1a1a;
+            font-family: 'Saira Semi Condensed', sans-serif;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            height: 100vh; margin: 0; overflow: hidden;
+        }
+        .header-line, .footer-line {
+            width: 100%; height: 12px; background-color: #eee;
+            position: fixed; left: 0; transition: background-color 1s ease;
+        }
+        .header-line { top: 0; }
+        .footer-line { bottom: 0; }
+
+        .container { text-align: center; width: 85%; max-width: 800px; }
+        
+        .status-text {
+            font-size: 1.2rem; text-transform: uppercase; letter-spacing: 3px;
+            margin-bottom: 5px; color: #888;
+        }
+
+        .timer { 
+            font-size: clamp(4rem, 15vw, 10rem); font-weight: 800; 
+            line-height: 0.8; letter-spacing: -5px; font-variant-numeric: tabular-nums;
+            margin-bottom: 20px;
+        }
+
+        .progress-container {
+            width: 100%; height: 40px; background: #f0f0f0;
+            border-radius: 20px; margin: 20px 0; overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .progress-bar {
+            height: 100%; width: 0%;
+            background: var(--red);
+            transition: width 1s linear, background-color 1s ease;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 800; font-size: 1.1rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .info-row { display: flex; justify-content: space-between; color: #bbb; font-weight: 700; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div id="topLine" class="header-line"></div>
+    
+    <div class="container">
+        <div id="status" class="status-text">Műszak állapota</div>
+        <div id="clock" class="timer">00:00:00</div>
+        
+        <div class="progress-container">
+            <div id="bar" class="progress-bar">0%</div>
+        </div>
+
+        <div class="info-row">
+            <span>06:00 </span>
+            <span id="motivationalText">KITARTÁST!</span>
+            <span>14:00 </span>
+        </div>
+    </div>
+
+    <div id="bottomLine" class="footer-line"></div>
+
+    <script>
+        function updateShift() {
+            const now = new Date();
+            const start = new Date(); start.setHours(6, 0, 0, 0);
+            const end = new Date(); end.setHours(14, 0, 0, 0);
+            
+            const totalMs = end - start;
+            let diff, percent = 0;
+            let statusLabel = "";
+            let currentColor = "var(--red)";
+
+            if (now < start) {
+                statusLabel = "Műszak kezdésig:";
+                diff = start - now;
+                percent = 0;
+            } else if (now >= start && now < end) {
+                statusLabel = "Ennyi van még hátra:";
+                diff = end - now;
+                const elapsed = now - start;
+                percent = Math.floor((elapsed / totalMs) * 100);
+            } else {
+                statusLabel = "Műszak vége! Gratulálok!";
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                tomorrow.setHours(6, 0, 0, 0);
+                diff = tomorrow - now;
+                percent = 100;
+            }
+
+            // Óra formázása
+            const hrs = Math.floor((diff % 86400000) / 3600000);
+            const min = Math.floor((diff % 3600000) / 60000);
+            const sec = Math.floor((diff % 60000) / 1000);
+            document.getElementById('clock').innerText = 
+                `${String(hrs).padStart(2,'0')}:${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+
+            // Szín és szöveg logika a százalék alapján
+            const bar = document.getElementById('bar');
+            const motText = document.getElementById('motivationalText');
+            
+            if (percent < 50) {
+                currentColor = "var(--red)";
+                motText.innerText = "Rohadt sok van még hátra...";
+            } else if (percent < 80) {
+                currentColor = "var(--yellow)";
+                motText.innerText = "A felén már túlvagy!";
+                bar.style.color = "#000"; // Sárgán fekete betű jobban néz ki
+            } else {
+                currentColor = "var(--green)";
+                motText.innerText = "MINJDÁRT VÉGE!";
+                bar.style.color = "#fff";
+            }
+
+            // Látvány frissítése
+            bar.style.width = percent + "%";
+            bar.innerText = percent + "%";
+            bar.style.backgroundColor = currentColor;
+            document.getElementById('topLine').style.backgroundColor = currentColor;
+            document.getElementById('bottomLine').style.backgroundColor = currentColor;
+            document.getElementById('status').innerText = statusLabel;
+        }
+
+        setInterval(updateShift, 1000);
+        updateShift();
+    </script>
+</body>
+</html>
